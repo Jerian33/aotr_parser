@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aotr-parser"
+version = "0.1.0"
+description = "Block-level parser, differ, and merger for Age of the Ring monolithic files (.str, .ini, .inc)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+aotr-parser = "aotr_parser.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["aotr_parser*"]
