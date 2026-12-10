@@ -237,3 +237,56 @@ def test_diff_bytes_and_cli_smoke(tmp_path):
     )
     payload = json.loads(proc.stdout)
     assert payload["modified_keys"] == ["CONTROLBAR:TooltipB"]
+
+
+def test_parse_object_ini_nested_directives_and_single_line_keywords():
+    sample_object = (
+        b"Object GondorFarm\r\n"
+        b"  Draw = W3DScriptedModelDraw ModuleTag_01\r\n"
+        b"    LodOptions = LOW\r\n"
+        b"      AllowMultipleModels = Yes\r\n"
+        b"    End\r\n"
+        b"    ModelConditionState = DAMAGED\r\n"
+        b"      Model = gbNgran_d1\r\n"
+        b"      ParticleSysBone SmokeSmall01 FireBuildingMedium\r\n"
+        b"    End\r\n"
+        b"    AnimationState = ACTIVELY_BEING_CONSTRUCTED\r\n"
+        b"      Animation = gbNgran_bld\r\n"
+        b"        AnimationName = gbNgran_bld.gbNgran_bld\r\n"
+        b"        AnimationMode = MANUAL\r\n"
+        b"      End\r\n"
+        b"    End\r\n"
+        b"  End\r\n"
+        b"  ThreatBreakdown = GondorFarm_DetailedThreat\r\n"
+        b"    AIKindOf = STRUCTURE\r\n"
+        b"  End\r\n"
+        b"  Behavior = HordeContain ModuleTag_Horde\r\n"
+        b"    MeleeBehavior = Amoeba\r\n"
+        b"    End\r\n"
+        b"  End\r\n"
+        b"  Behavior = EmotionTrackerUpdate ModuleTag_Emotion\r\n"
+        b"    AddEmotion = Terror_Base\r\n"
+        b"    AddEmotion = OVERRIDE Taunt_Base\r\n"
+        b"      ;Commented\r\n"
+        b"    End\r\n"
+        b"  End\r\n"
+        b"  Behavior = TransitionDamageFX ModuleTag_Doors\r\n"
+        b"    PristineShowSubObject DOOR1 DOOR2\r\n"
+        b"    DamagedHideSubObject DOOR1\r\n"
+        b"  End\r\n"
+        b"  ClientBehavior = ModelConditionSoundSelectorClientBehavior ModuleTag_MC\r\n"
+        b"    SoundState = MOUNTED\r\n"
+        b"      VoiceMove = HorseMove\r\n"
+        b"    End\r\n"
+        b"  End\r\n"
+        b"  ClientBehavior = UpgradeSoundSelectorClientBehavior ModuleTag_Upg\r\n"
+        b"    SoundUpgrade = Upgrade_Hammer\r\n"
+        b"      VoiceAttack = HammerAttack\r\n"
+        b"    End\r\n"
+        b"  End\r\n"
+        b"End\r\n"
+    )
+    parsed = parse_bytes(sample_object, "data/ini/object/farm.ini")
+    assert parsed.errors == []
+    assert list(parsed.by_canonical.keys()) == ["object:gondorfarm"]
+

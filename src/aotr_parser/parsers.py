@@ -21,6 +21,7 @@ _INI_ASSIGNMENT_BLOCK_OPENERS: frozenset[str] = frozenset({
     "draw",
     "clientupdate",
     "clientbehavior",
+    "animation",
     "animationstate",
     "modelconditionstate",
     "transitionstate",
@@ -34,6 +35,31 @@ _INI_ASSIGNMENT_BLOCK_OPENERS: frozenset[str] = frozenset({
     "attackset",
     "engineeringparameters",
     "replacemodule",
+    "meleebehavior",
+    "lodoptions",
+    "soundstate",
+    "soundupgrade",
+    "threatbreakdown",
+})
+
+# Non-`=` directives inside INI blocks that are single-line (no matching `End`).
+_INI_SINGLE_LINE_NO_EQUALS: frozenset[str] = frozenset({
+    "removemodule",
+    "beginscript",
+    "endscript",
+    "particlesysbone",
+    "geometrycontactpoint",
+    "geometryname",
+    "rubbleneighbor",
+    "animationspeedfactorrange",
+    "pristineshowsubobject",
+    "pristinehidesubobject",
+    "damagedshowsubobject",
+    "damagedhidesubobject",
+    "reallydamagedshowsubobject",
+    "reallydamagedhidesubobject",
+    "rubbleshowsubobject",
+    "rubblehidesubobject",
 })
 
 _DEFINE_RE = re.compile(r"^#define\s+([A-Za-z0-9_.\-]+)\b", re.IGNORECASE)
@@ -161,9 +187,15 @@ def parse_str_bytes(data: bytes) -> ParseResult:
 def _is_ini_nested_opener(code: str) -> bool:
     """Return True if a non-empty, comment-stripped line inside an INI block opens a nested `End` block."""
     if "=" in code:
-        lhs = code.split("=", 1)[0].strip().lower()
-        first_word = lhs.split()[0] if lhs else ""
-        return first_word in _INI_ASSIGNMENT_BLOCK_OPENERS
+        lhs, rhs = code.split("=", 1)
+        lhs_stripped = lhs.strip().lower()
+        first_word = lhs_stripped.split()[0] if lhs_stripped else ""
+        if first_word in _INI_ASSIGNMENT_BLOCK_OPENERS:
+            return True
+        # `AddEmotion = Terror_Base` is single-line, while `AddEmotion = OVERRIDE Taunt_Base ... End` is a block.
+        if first_word == "addemotion" and rhs.strip().lower().startswith("override"):
+            return True
+        return False
 
     tokens = code.split()
     if not tokens:
@@ -173,11 +205,7 @@ def _is_ini_nested_opener(code: str) -> bool:
     if first.startswith("#"):
         return False
 
-    # `RemoveModule ModuleTag_01` is single-line (no matching End).
-    if first == "removemodule":
-        return False
-
-    if first in ("beginscript", "endscript"):
+    if first in _INI_SINGLE_LINE_NO_EQUALS:
         return False
 
     # Multi-line value continuations or list items
